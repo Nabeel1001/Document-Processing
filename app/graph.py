@@ -19,6 +19,9 @@ class Page(TypedDict):
 
 class ClaimState(TypedDict, total=False):
 
+    # Read-only input
+    claim_id: Annotated[str, "keep"]
+
     pages: List[Page]
 
     classified: Dict[str, List[Page]]
@@ -30,6 +33,7 @@ class ClaimState(TypedDict, total=False):
     bill_data: Dict[str, Any]
 
     result: Dict[str, Any]
+
 
 
 
@@ -90,8 +94,12 @@ def aggregator_node(state: ClaimState):
     )
 
     return {
-        "result": final
+        "result": {
+            "claim_id": state.get("claim_id"),
+            "data": final
+        }
     }
+
 
 
 # ---------------- GRAPH ---------------- #

@@ -20,8 +20,10 @@ def main():
     graph = build_graph()
 
     state = {
-    "pages": pages
-}
+        "claim_id": "LOCAL_TEST_001",
+        "pages": pages
+    }
+
 
 
     print("Running LangGraph pipeline...\n")

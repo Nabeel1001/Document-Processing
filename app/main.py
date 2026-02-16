@@ -1,19 +1,20 @@
-from fastapi import FastAPI, UploadFile, Form
-from dotenv import load_dotenv
+# Load env before anything else
+from app.config import *  # noqa
+
 import os
 import tempfile
 import shutil
 
+from fastapi import FastAPI, UploadFile, Form, File
+
+
 from app.utils.pdf_loader import extract_pages
 from app.graph import build_graph
 
-# Load environment variables
-load_dotenv()
+# Create FastAPI app
+app = FastAPI(title="Claim Processing API")
 
-# Create FastAPI app (THIS WAS MISSING)
-app = FastAPI()
-
-# Build LangGraph
+# Build LangGraph once
 graph = build_graph()
 
 
@@ -25,26 +26,46 @@ def health_check():
 @app.post("/api/process")
 async def process_claim(
     claim_id: str = Form(...),
-    file: UploadFile = Form(...)
+    file: UploadFile = File(...)
+
 ):
+    """
+    Process insurance claim PDF and extract data
+    """
+
     # Save uploaded file temporarily
-    with tempfile.NamedTemporaryFile(delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
         shutil.copyfileobj(file.file, tmp)
-        path = tmp.name
+        pdf_path = tmp.name
 
-    # Extract PDF pages
-    pages = extract_pages(path)
+    try:
+        # Extract pages
+        pages = extract_pages(pdf_path)
 
-    # Prepare state
-    state = {
-        "claim_id": claim_id,
-        "pages": pages
-    }
+        # Run LangGraph pipeline
+        state = {
+            "claim_id": claim_id,
+            "pages": pages
+        }
 
-    # Run graph
-    result = graph.invoke(state)
 
-    return {
-        "claim_id": claim_id,
-        "data": result.get("result", {})
-    }
+        result = graph.invoke(state)
+
+        return {
+            "claim_id": claim_id,
+            "status": "success",
+            "data": result.get("result", {})
+        }
+
+    except Exception as e:
+
+        return {
+            "claim_id": claim_id,
+            "status": "error",
+            "message": str(e)
+        }
+
+    finally:
+        
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)
