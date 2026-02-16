@@ -1,5 +1,5 @@
-# Load env before anything else
-from app.config import *  # noqa
+
+from app.config import *  
 
 import os
 import tempfile
@@ -33,16 +33,16 @@ async def process_claim(
     Process insurance claim PDF and extract data
     """
 
-    # Save uploaded file temporarily
+    
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
         shutil.copyfileobj(file.file, tmp)
         pdf_path = tmp.name
 
     try:
-        # Extract pages
+      
         pages = extract_pages(pdf_path)
 
-        # Run LangGraph pipeline
+        
         state = {
             "claim_id": claim_id,
             "pages": pages

@@ -10,7 +10,7 @@ from app.agents.bill_agent import extract_bill
 from app.agents.aggregator import aggregate
 
 
-# ---------------- STATE ---------------- #
+
 
 class Page(TypedDict):
     page_number: int
@@ -19,7 +19,7 @@ class Page(TypedDict):
 
 class ClaimState(TypedDict, total=False):
 
-    # Read-only input
+    
     claim_id: Annotated[str, "keep"]
 
     pages: List[Page]
@@ -38,7 +38,7 @@ class ClaimState(TypedDict, total=False):
 
 
 
-# ---------------- NODES ---------------- #
+
 
 def segregator_node(state: ClaimState):
 
@@ -102,33 +102,33 @@ def aggregator_node(state: ClaimState):
 
 
 
-# ---------------- GRAPH ---------------- #
+
 
 def build_graph():
 
     builder = StateGraph(ClaimState)
 
-    # Register nodes
+    
     builder.add_node("segregator", segregator_node)
     builder.add_node("id_agent", id_node)
     builder.add_node("discharge_agent", discharge_node)
     builder.add_node("bill_agent", bill_node)
     builder.add_node("aggregator", aggregator_node)
 
-    # Entry
+    
     builder.set_entry_point("segregator")
 
-    # Parallel execution
+    
     builder.add_edge("segregator", "id_agent")
     builder.add_edge("segregator", "discharge_agent")
     builder.add_edge("segregator", "bill_agent")
 
-    # Join
+    
     builder.add_edge("id_agent", "aggregator")
     builder.add_edge("discharge_agent", "aggregator")
     builder.add_edge("bill_agent", "aggregator")
 
-    # End
+    
     builder.add_edge("aggregator", END)
 
     return builder.compile()
